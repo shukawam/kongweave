@@ -37,6 +37,8 @@ Explain flags:
   --field          JSON Pointer to a mapping field, e.g. /config/minute
   --json           Emit ordered, value-free JSON history
 
+Flags may appear before or after the overlay directory.
+
 No network access, environment expansion, deployment, or native CLI is used.
 `
 
@@ -75,13 +77,10 @@ func run(args []string, stdout, stderr io.Writer) error {
 		fmt.Fprint(stdout, help)
 		return nil
 	}
-	if len(args) < 2 || strings.HasPrefix(args[1], "-") {
-		return fmt.Errorf("provide overlay directory before flags; run kongweave --help")
-	}
-	directory := args[1]
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	flags.Usage = func() { fmt.Fprint(stderr, help) }
+	// The flag package would print its own error and the full help text; run
+	// reports one line instead.
+	flags.SetOutput(io.Discard)
 	// Registered as ordinary flags so the parser decides whether "--help" is an
 	// option or the value of a preceding flag such as --name.
 	showHelp := false
@@ -106,15 +105,38 @@ func run(args []string, stdout, stderr io.Writer) error {
 		flags.BoolVar(&asJSON, "json", false, "JSON history")
 		flags.BoolVar(&global, "global", false, "empty scope")
 	}
-	if err := flags.Parse(args[2:]); err != nil {
-		return fmt.Errorf("invalid command flags")
+	// The flag package stops at the first non-flag argument, so parse, take one
+	// positional (the overlay directory), then parse the remainder.
+	var positionals []string
+	for rest := args[1:]; ; {
+		if err := flags.Parse(rest); err != nil {
+			return fmt.Errorf("%v; run kongweave --help", err)
+		}
+		// Parse consumes a "--" terminator silently. After it, everything is
+		// positional, as in the standard flag package.
+		if hasTerminator(flags, rest) {
+			positionals = append(positionals, flags.Args()...)
+			break
+		}
+		if flags.NArg() == 0 {
+			break
+		}
+		positionals = append(positionals, flags.Arg(0))
+		rest = flags.Args()[1:]
+	}
+	if len(positionals) > 1 {
+		return fmt.Errorf("unexpected positional arguments; run kongweave --help")
+	}
+	directory, hasDirectory := "", len(positionals) == 1
+	if hasDirectory {
+		directory = positionals[0]
 	}
 	if showHelp {
 		fmt.Fprint(stdout, help)
 		return nil
 	}
-	if flags.NArg() != 0 {
-		return fmt.Errorf("unexpected positional arguments")
+	if !hasDirectory {
+		return fmt.Errorf("provide one overlay directory; run kongweave --help")
 	}
 	result, err := weave.Load(directory)
 	if err != nil {
@@ -154,6 +176,35 @@ func run(args []string, stdout, stderr io.Writer) error {
 		fmt.Fprintf(stdout, "%03d %s:%d %s %s fields=%s\n", event.Order, event.Source, event.Line, event.Operation, event.Target.String(), paths)
 	}
 	return nil
+}
+
+// hasTerminator reports whether flag parsing of args stopped at a literal "--"
+// terminator. It walks args the way the flag package does, using the FlagSet's
+// definitions to know which tokens are flag values, so a value such as the
+// "--" in "--name --" is never mistaken for a terminator.
+func hasTerminator(flags *flag.FlagSet, args []string) bool {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if len(arg) < 2 || arg[0] != '-' {
+			return false
+		}
+		if arg == "--" {
+			return true
+		}
+		name := strings.TrimPrefix(strings.TrimPrefix(arg, "-"), "-")
+		if strings.Contains(name, "=") {
+			continue
+		}
+		f := flags.Lookup(name)
+		if f == nil {
+			return false
+		}
+		if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
+			continue
+		}
+		i++ // the next token is this flag's value
+	}
+	return false
 }
 
 func main() {
