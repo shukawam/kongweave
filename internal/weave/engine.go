@@ -265,6 +265,21 @@ func (e *engine) parseOperation(p *yaml.Node) (operation, error) {
 	return o, nil
 }
 
+const maxCandidates = 10
+
+// candidateList carries identifiers only, so a cardinality failure never echoes configuration values.
+func candidateList(ids []string) string {
+	if len(ids) == 0 {
+		return ""
+	}
+	shown := ids[:min(len(ids), maxCandidates)]
+	out := "; candidates: " + strings.Join(shown, ", ")
+	if more := len(ids) - len(shown); more > 0 {
+		out += fmt.Sprintf(", and %d more", more)
+	}
+	return out
+}
+
 func (e *engine) apply(p *yaml.Node) error {
 	o, err := e.parseOperation(p)
 	if err != nil {
@@ -277,7 +292,11 @@ func (e *engine) apply(p *yaml.Node) error {
 		expected = 0
 	}
 	if len(found) != expected {
-		return fmt.Errorf("%s: expected %d, actual %d", label, expected, len(found))
+		ids := make([]string, len(found))
+		for i, r := range found {
+			ids[i] = r.Target.String()
+		}
+		return fmt.Errorf("%s: expected %d, actual %d%s", label, expected, len(found), candidateList(ids))
 	}
 	if len(o.parts) > 0 {
 		err = e.applyField(o, found[0])
@@ -483,14 +502,19 @@ func (r *Result) Explain(t Target, field string) ([]Event, error) {
 	if len(parts) > 0 && r.e.adapter.protectedCollection(t.Kind, parts[0]) {
 		return nil, fmt.Errorf("select the child resource directly to explain a resource collection")
 	}
-	identities := map[string]bool{}
+	seen := map[string]bool{}
+	var identities []string
 	for _, event := range r.History {
-		if t.matches(event.Target) {
-			identities[event.Target.String()] = true
+		if !t.matches(event.Target) {
+			continue
+		}
+		if id := event.Target.String(); !seen[id] {
+			seen[id] = true
+			identities = append(identities, id)
 		}
 	}
 	if len(identities) != 1 {
-		return nil, fmt.Errorf("target %s: expected 1, actual %d (including deleted resources)", t.String(), len(identities))
+		return nil, fmt.Errorf("target %s: expected 1, actual %d (including deleted resources)%s", t.String(), len(identities), candidateList(identities))
 	}
 	var events []Event
 	for _, event := range r.History {

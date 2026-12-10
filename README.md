@@ -219,7 +219,7 @@ patches:
 * Scope in values follows the operation. `add` with a single scope nests the resource under that parent and writes no scope field; `add` with a combined plugin scope appends at the root and fills in any binding field the value omits, in fixed key order. `replace` supplies the whole resource, so a flat resource's binding fields (`service`, `api`, ...) must be restated or the operation fails as an identity change. Nested resources take their scope from the parent, so nested `replace` values need no scope field.
 * `field` is an RFC 6901 JSON Pointer: `/` and `/a/` name the empty-string key, which is usually absent and therefore a cardinality error.
 * Tagged mappings such as `!secret` are atomic expressions. Supplying one replaces that expression; its internal fields cannot be patched with a field pointer.
-* Targets are singular. No match is an error, never a merge-upsert. Multiple matches fail. Cardinality errors include the patch file and line, target, expected count, and actual count. Duplicate identities fail before patching and after every operation, even if a later patch would remove the duplicate.
+* Targets are singular. No match is an error, never a merge-upsert. Multiple matches fail. Cardinality errors include the patch file and line, target, expected count, and actual count; when something matched, they also list up to 10 matching identities (kind, name/ref, instance_name, scope) as `candidates:`, followed by `and N more` if truncated. Duplicate identities fail before patching and after every operation, even if a later patch would remove the duplicate.
 
 ## Supported input and resource identities
 

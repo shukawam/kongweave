@@ -515,8 +515,8 @@ Adapt the fictional examples and supply deferred values through the native tool 
 | Error or symptom | What to check |
 | --- | --- |
 | `expected 1, actual 0` | Check the kind, name/ref, exact scope, and whether an earlier operation removed the resource; for a field error, verify the field exists |
-| `expected 1, actual 2` or more | Add the exact scope or Plugin instance name; explain also considers deleted identities |
-| `expected 0, actual 1` | `add` found an existing resource or field; use the intended explicit update operation |
+| `expected 1, actual 2` or more | The error lists up to 10 matching identities after `candidates:`; add the exact scope or Plugin instance name of the one you mean. explain also considers deleted identities |
+| `expected 0, actual 1` | `add` found an existing resource or field; for a resource the error lists the existing identity. Use the intended explicit update operation |
 | Duplicate identity | Fix the base or the operation introducing the duplicate; each intermediate result must be valid |
 | `identity and scope are immutable` | Preserve all identity/binding fields, or use remove/add and maintain related references yourself |
 | `field parent must exist` | Create or merge the containing plain map first; do not traverse arrays or tagged expressions |

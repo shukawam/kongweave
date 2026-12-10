@@ -526,8 +526,8 @@ kongctl --no-telemetry lint -f dist/kongctl-prod/config.yaml -r examples/kongctl
 | エラーまたは症状 | 確認すること |
 | --- | --- |
 | `expected 1, actual 0` | 種別、name/ref、正確なscope、先行操作による削除を確認する。フィールドのエラーでは、そのフィールドが存在するか確認する |
-| `expected 1, actual 2`以上 | 正確なscopeやPluginのインスタンス名を追加する。explainでは削除済みの識別子も対象になる |
-| `expected 0, actual 1` | `add`の対象リソースまたはフィールドが既に存在する。意図に合った明示的な更新操作を使う |
+| `expected 1, actual 2`以上 | エラーの`candidates:`以降に一致した識別子が最大10件まで列挙される。目的の識別子に合わせて正確なscopeやPluginのインスタンス名を追加する。explainでは削除済みの識別子も対象になる |
+| `expected 0, actual 1` | `add`の対象リソースまたはフィールドが既に存在する。リソースの場合は既存の識別子がエラーに表示される。意図に合った明示的な更新操作を使う |
 | 識別子の重複 | baseまたは重複を導入した操作を修正する。各操作後の中間状態も有効である必要がある |
 | `identity and scope are immutable` | 識別子と適用先のフィールドをすべて保持するか、remove/addを使って関連する参照も更新する |
 | `field parent must exist` | 格納先の通常のマップを先に作成またはマージする。配列やタグ付きの式の内部は辿らない |
