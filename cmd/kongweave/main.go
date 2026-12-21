@@ -18,6 +18,7 @@ const help = `Kongweave — Environment overlays for decK and kongctl.
 
 Usage:
   kongweave build <overlay-directory> [--output <new-directory>]
+  kongweave check <overlay-directory>
   kongweave explain <overlay-directory> --kind <kind> --name <name> [flags]
   kongweave explain <overlay-directory> --kind <kind> --ref <ref> [flags]
   kongweave version
@@ -26,6 +27,9 @@ Build writes config.yaml, assets, and a value-free manifest.json to a new
 bundle directory (default: <overlay-directory>/build). Existing output is
 never overwritten. Relative --output paths are relative to the caller.
 Input references are always relative to the file declaring them.
+
+Check runs every validation that build performs, including referenced files,
+but writes nothing. It prints one line to stderr on success and takes no flags.
 
 Explain flags:
   --kind           Native plural resource kind, e.g. plugins or ai_gateway_models
@@ -70,7 +74,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	command := args[0]
-	if command != "build" && command != "explain" {
+	if command != "build" && command != "check" && command != "explain" {
 		return fmt.Errorf("unknown command; run kongweave --help")
 	}
 	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
@@ -92,10 +96,11 @@ func run(args []string, stdout, stderr io.Writer) error {
 	asJSON := false
 	global := false
 	var scope scopes
-	if command == "build" {
+	switch command {
+	case "build":
 		flags.StringVar(&output, "output", "", "new output bundle directory")
 		flags.StringVar(&output, "o", "", "new output bundle directory")
-	} else {
+	case "explain":
 		flags.StringVar(&t.Kind, "kind", "", "resource kind")
 		flags.StringVar(&t.Name, "name", "", "decK name")
 		flags.StringVar(&t.Ref, "ref", "", "kongctl ref")
@@ -141,6 +146,13 @@ func run(args []string, stdout, stderr io.Writer) error {
 	result, err := weave.Load(directory)
 	if err != nil {
 		return err
+	}
+	if command == "check" {
+		if err := result.Check(); err != nil {
+			return err
+		}
+		fmt.Fprintf(stderr, "Checked %s overlay: %s\n", result.Format, directory)
+		return nil
 	}
 	if command == "build" {
 		if output == "" {

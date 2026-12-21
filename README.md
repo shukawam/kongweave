@@ -108,6 +108,15 @@ The default is `<overlay-directory>/build`; explicit relative `--output` paths a
 Ignore `build/` in your own repositories, or pass `--output` explicitly, for example to a path under `dist/`, so default builds are not committed by accident.
 Input references always resolve from the declaring file, independently of the caller's working directory.
 
+To validate an overlay in CI or a pre-commit hook without writing a bundle, run `check`:
+
+```sh
+kongweave check examples/deck/overlays/prod
+```
+
+`check` runs every validation that `build` performs, including referenced files, but creates no file or directory.
+On success it prints one line, such as `Checked deck overlay: examples/deck/overlays/prod`, to stderr; on failure it exits with status 1.
+
 A bundle contains:
 
 ```text

@@ -112,6 +112,15 @@ kongweave explain examples/kongctl/overlays/prod \
 自分のリポジトリでは`build/`をgitignoreに追加するか、`--output`で`dist/`配下などの出力先を明示すると、デフォルトのビルド結果を誤ってコミットせずに済みます。
 入力ファイル内の参照は、実行時のカレントディレクトリに関係なく、その参照を記述したファイルを基準に解決します。
 
+CIやpre-commitフックで、バンドルを書き出さずにoverlayだけを検証するには`check`を使います。
+
+```sh
+kongweave check examples/deck/overlays/prod
+```
+
+`check`は、参照ファイルを含め`build`と同じ検証をすべて実行しますが、ファイルやディレクトリは作成しません。
+成功すると`Checked deck overlay: examples/deck/overlays/prod`のような1行をstderrに出力し、失敗すると終了コード1を返します。
+
 生成されるバンドルの構成は次のとおりです。
 
 ```text
