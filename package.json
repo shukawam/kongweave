@@ -11,7 +11,7 @@
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitepress": "2.0.0-alpha.21"
   }
 }
