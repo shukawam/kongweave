@@ -191,7 +191,7 @@ Fields such as `config.route.model` and `config.logging` survive the partial map
 
 ### Overlay file
 
-The CLI loads `overlay.yaml` inside the directory passed to `build` or `explain`.
+The CLI loads `overlay.yaml` inside the directory passed to `build`, `check`, or `explain`.
 An overlay accepts only these keys:
 
 | Key | Required | Meaning |
@@ -421,6 +421,7 @@ Use a directory containing `overlay.yaml`, not the filename itself.
 | --- | --- |
 | `kongweave build <dir>` | Build a new `<dir>/build` bundle |
 | `--output <dir>`, `-o <dir>` | Choose a new output directory; relative paths use the caller's working directory |
+| `kongweave check <dir>` | Run every `build` validation, including referenced files, without writing anything; takes no flags other than `--help` |
 | `kongweave explain <dir>` | Rebuild the composition in memory and print history; no output bundle is written |
 | `--kind <kind>` | Required resource kind for explain |
 | `--name <name>` | Required decK name; username for Consumers |
@@ -435,6 +436,7 @@ Use a directory containing `overlay.yaml`, not the filename itself.
 
 `build` writes artifacts to files and its success message to stderr; stdout remains empty.
 Ignore `build/` in your own repositories, or pass `--output` explicitly, for example to a path under `dist/`, so default builds are not committed by accident.
+`check` creates no file or directory, including the default `<dir>/build`, and prints `Checked <format> overlay: <dir>` to stderr on success.
 `explain`, help, and version output go to stdout; errors go to stderr with exit status 1.
 Successful commands return status 0.
 String flag values remain values even if they look like flags, such as `--name --help` or `--output -h`.
@@ -489,6 +491,9 @@ Atomic publication does not promise durability through power loss.
 Kongweave checks composition rules, selectors, duplicate identities, supported structures, tag shapes, and portable file references.
 It does not fully validate native schemas, Plugin configurations, authentication, endpoints, or remote relationships.
 
+To run these checks in CI or a pre-commit hook without producing a bundle, use `kongweave check <dir>`.
+It validates everything `build` does, including referenced assets, symlink containment, the 10 MiB limit, and `_deck` blocks, and writes nothing.
+
 When decK is installed, validate each environment separately:
 
 ```sh
@@ -526,7 +531,7 @@ Adapt the fictional examples and supply deferred values through the native tool 
 | File reference error | Check the declaring file's directory, file existence, and symlink destination; a patch-introduced path belongs beside the patch |
 | `output already exists` | Choose a new output directory, including when the existing directory is empty |
 | Output lock error | Check for an active writer and output-parent permissions before removing a stale lock |
-| `provide one overlay directory` | Pass exactly one directory to `build` or `explain`; use `./-name` for a directory starting with a hyphen |
+| `provide one overlay directory` | Pass exactly one directory to `build`, `check`, or `explain`; use `./-name` for a directory starting with a hyphen |
 | No composition history for a field | Confirm the selected resource and field; native defaults and later tag resolution are outside the history |
 
 Diagnostics deliberately omit payload values and raw YAML parser details.

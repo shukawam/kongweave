@@ -191,7 +191,7 @@ kongctlの場合は`format: kongctl`を指定し、ネイティブのkongctl設�
 
 ### Overlayファイル
 
-CLIは、`build`または`explain`に渡したディレクトリ内の`overlay.yaml`を読み込みます。
+CLIは、`build`、`check`、`explain`に渡したディレクトリ内の`overlay.yaml`を読み込みます。
 overlayに指定できるキーは次のとおりです。
 
 | キー | 必須か | 意味 |
@@ -431,6 +431,7 @@ overlayのディレクトリはちょうど1つ指定します。フラグはデ
 | --- | --- |
 | `kongweave build <dir>` | 新しい`<dir>/build`バンドルを生成する |
 | `--output <dir>`、`-o <dir>` | 新しい出力先を指定する。相対パスは実行時のカレントディレクトリ基準 |
+| `kongweave check <dir>` | 参照ファイルを含め`build`と同じ検証をすべて実行し、何も書き出さない。`--help`以外のフラグはない |
 | `kongweave explain <dir>` | メモリ上で合成を再実行し、履歴を表示する。出力バンドルは作成しない |
 | `--kind <kind>` | explainで対象にするリソース種別。必須 |
 | `--name <name>` | decKの名前。Consumerではユーザー名。decKで必須 |
@@ -445,6 +446,7 @@ overlayのディレクトリはちょうど1つ指定します。フラグはデ
 
 `build`は成果物をファイルへ、成功メッセージをstderrへ書き込み、stdoutには出力しません。
 自分のリポジトリでは`build/`をgitignoreに追加するか、`--output`で`dist/`配下などの出力先を明示すると、デフォルトのビルド結果を誤ってコミットせずに済みます。
+`check`は、デフォルトの`<dir>/build`を含め、ファイルやディレクトリを一切作成せず、成功時に`Checked <format> overlay: <dir>`をstderrに出力します。
 `explain`、help、versionの出力先はstdoutで、エラーはstderrに出力し、終了コード1を返します。
 正常終了時のコードは0です。
 `--name --help`や`--output -h`のように、文字列フラグの値がフラグに見える場合も、値として扱います。
@@ -500,6 +502,9 @@ CIジョブごとのアーティファクトディレクトリなど、ビルド
 Kongweaveは合成ルール、対象指定、識別子の重複、対応する構造、タグの形式、移動可能なファイル参照を検証します。
 ネイティブのスキーマ、Plugin設定、認証、接続先、リモートの参照関係を完全に検証するものではありません。
 
+バンドルを生成せずにCIやpre-commitフックでこれらの検証を実行するには、`kongweave check <dir>`を使います。
+参照アセット、シンボリックリンクを経由した範囲外参照、10 MiBの上限、`_deck`ブロックなど、`build`と同じ検証をすべて行い、何も書き出しません。
+
 decKをインストールしている場合は、環境ごとに個別に検証します。
 
 ```sh
@@ -537,7 +542,7 @@ kongctl --no-telemetry lint -f dist/kongctl-prod/config.yaml -r examples/kongctl
 | ファイル参照のエラー | 参照を記述したディレクトリ、ファイルの存在、シンボリックリンク先を確認する。パッチで導入したパスはパッチ側を基準にする |
 | `output already exists` | 既存のディレクトリが空でも、別の新しい出力先を選ぶ |
 | 出力先のロックエラー | 残ったロックを削除する前に、実行中の書き込み処理と出力先の親ディレクトリの権限を確認する |
-| `provide one overlay directory` | `build`または`explain`にディレクトリをちょうど1つ指定する。ハイフンで始まるディレクトリには`./-name`を使う |
+| `provide one overlay directory` | `build`、`check`、`explain`にディレクトリをちょうど1つ指定する。ハイフンで始まるディレクトリには`./-name`を使う |
 | フィールドの合成履歴がない | 選択したリソースとフィールドを確認する。ネイティブのデフォルト値や後から行うタグの解決は履歴の対象外 |
 
 診断メッセージでは、設定値やYAMLパーサーの生の詳細を意図的に省略します。

@@ -38,31 +38,10 @@ func (r *Result) Write(directory string) error {
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("cannot inspect output directory")
 	}
-	b := bundle{e: r.e, origins: map[*yaml.Node]source{}, files: map[string][]byte{}}
-	root := cloneNode(r.e.root, r.e.origins, b.origins)
-	// control_planes is a root-only collection, so its _deck blocks are found
-	// without re-indexing the already validated tree.
-	if cps := get(root, "control_planes"); cps != nil {
-		for _, cp := range cps.Content {
-			if err := b.rewriteDeck(get(cp, "_deck")); err != nil {
-				return err
-			}
-		}
-	}
-	if err := b.rewrite(root); err != nil {
-		return err
-	}
-	data, err := encode(root)
+	files, err := r.prepare()
 	if err != nil {
 		return err
 	}
-	b.files["config.yaml"] = data
-	m := manifest{"kongweave/v1alpha1", r.Format, "config.yaml", sortedKeys(b.files), r.History}
-	metadata, err := json.MarshalIndent(m, "", "  ")
-	if err != nil {
-		return err
-	}
-	b.files["manifest.json"] = append(metadata, '\n')
 	parent := filepath.Dir(out)
 	if err := os.MkdirAll(parent, 0700); err != nil {
 		return fmt.Errorf("cannot create output parent")
@@ -74,12 +53,12 @@ func (r *Result) Write(directory string) error {
 		return fmt.Errorf("cannot create staging directory")
 	}
 	defer os.RemoveAll(stage)
-	for _, name := range sortedKeys(b.files) {
+	for _, name := range sortedKeys(files) {
 		dest := filepath.Join(stage, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
 			return fmt.Errorf("cannot stage asset directory")
 		}
-		if err := os.WriteFile(dest, b.files[name], 0600); err != nil {
+		if err := os.WriteFile(dest, files[name], 0600); err != nil {
 			return fmt.Errorf("cannot stage output file")
 		}
 	}
@@ -100,6 +79,44 @@ func (r *Result) Write(directory string) error {
 		return fmt.Errorf("cannot publish output directory")
 	}
 	return nil
+}
+
+// Check runs every validation that Write performs, including asset and _deck
+// checks, but publishes nothing and creates no file or directory.
+func (r *Result) Check() error {
+	_, err := r.prepare()
+	return err
+}
+
+// prepare builds the complete bundle in memory. All validation that depends on
+// local files lives here, so Check and Write cannot disagree.
+func (r *Result) prepare() (map[string][]byte, error) {
+	b := bundle{e: r.e, origins: map[*yaml.Node]source{}, files: map[string][]byte{}}
+	root := cloneNode(r.e.root, r.e.origins, b.origins)
+	// control_planes is a root-only collection, so its _deck blocks are found
+	// without re-indexing the already validated tree.
+	if cps := get(root, "control_planes"); cps != nil {
+		for _, cp := range cps.Content {
+			if err := b.rewriteDeck(get(cp, "_deck")); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if err := b.rewrite(root); err != nil {
+		return nil, err
+	}
+	data, err := encode(root)
+	if err != nil {
+		return nil, err
+	}
+	b.files["config.yaml"] = data
+	m := manifest{"kongweave/v1alpha1", r.Format, "config.yaml", sortedKeys(b.files), r.History}
+	metadata, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	b.files["manifest.json"] = append(metadata, '\n')
+	return b.files, nil
 }
 
 func (b *bundle) rewrite(n *yaml.Node) error {
