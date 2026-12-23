@@ -356,6 +356,7 @@ Kongweave does not resolve remote parent scopes.
 
 Each file must contain exactly one YAML mapping document.
 Scalar types, nulls, array order, and supported tags are preserved; comments and formatting are not.
+Generated mappings and sequences use block style (empty ones are written as `{}` and `[]`), whichever style the source files used; scalar quoting is kept.
 Duplicate mapping keys, non-string keys, YAML merge keys, anchors, and aliases are rejected.
 
 ### Deferred kongctl tags
