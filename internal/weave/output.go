@@ -105,6 +105,7 @@ func (r *Result) prepare() (map[string][]byte, error) {
 	if err := b.rewrite(root); err != nil {
 		return nil, err
 	}
+	blockStyle(root)
 	data, err := encode(root)
 	if err != nil {
 		return nil, err
@@ -117,6 +118,18 @@ func (r *Result) prepare() (map[string][]byte, error) {
 	}
 	b.files["manifest.json"] = append(metadata, '\n')
 	return b.files, nil
+}
+
+// blockStyle makes the output layout independent of how each source file wrote
+// its collections. Scalar styles stay as authored because quoting can decide a
+// value's type. Empty collections are still emitted as [] and {}.
+func blockStyle(n *yaml.Node) {
+	if n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode {
+		n.Style &^= yaml.FlowStyle
+	}
+	for _, c := range n.Content {
+		blockStyle(c)
+	}
 }
 
 func (b *bundle) rewrite(n *yaml.Node) error {

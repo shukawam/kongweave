@@ -293,7 +293,7 @@ One native base per inheritance chain preserves the file boundary for `_defaults
 Added resources use that base's file context.
 `_templates` and `_extends` are rejected rather than expanded or combined; inherited identities and resources would otherwise make matching and provenance ambiguous.
 YAML anchors, aliases, merge keys, non-string mapping keys, multiple documents, unlisted root resource types, and recognized unsupported child structures are rejected.
-Comments and formatting are not preserved.
+Comments and formatting are not preserved; generated mappings and sequences use block style (empty ones are written as `{}` and `[]`), and this normalization does not change scalar styles.
 
 There is no network I/O, environment/secret lookup, conversion between formats, remote base download, deployment, arbitrary code evaluation, state management, or drift detection.
 Native plan/apply/sync and their validation remain the responsibility of decK and kongctl.
