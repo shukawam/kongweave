@@ -78,3 +78,27 @@ func TestBundleNormalizesTaggedCollections(t *testing.T) {
 		t.Errorf("config.yaml:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// yaml.v3 quotes an empty plain scalar inside a flow collection, so it then
+// reads back as a string. Block output must keep such values null.
+func TestBundleKeepsImplicitNullsFromFlowCollections(t *testing.T) {
+	base := `{_format_version: "3.0", plugins: [{name: custom, config: {nullable: }}]}
+`
+	want := `_format_version: "3.0"
+plugins:
+  - name: custom
+    config:
+      nullable:
+`
+	out := filepath.Join(t.TempDir(), "bundle")
+	if err := mustLoad(t, fixture(t, "deck", base, "")).Write(out); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(out, "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("config.yaml:\n%q\nwant:\n%q", got, want)
+	}
+}
